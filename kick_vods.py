@@ -4,55 +4,54 @@ import re
 # Create an instance of KickAPI
 kick_api = KickAPI()
 
-def limpiar_nombre_archivo(nombre):
+def clean_filename(name):
     """
-    Limpia el nombre del archivo removiendo caracteres no válidos.
+    Cleans the filename by removing invalid characters.
     """
-    # Reemplaza caracteres no válidos por guiones bajos
-    nombre_limpio = re.sub(r'[<>:"/\\|?*]', '_', nombre)
-    # Limita la longitud del nombre
-    return nombre_limpio[:200]
+    # Replace invalid characters with underscores
+    clean_name = re.sub(r'[<>:"/\\|?*]', '_', name)
+    # Limit the length of the name
+    return clean_name[:200]
 
-def formato_duracion(milisegundos):
+def format_duration(milliseconds):
     """
-    Convierte milisegundos a formato HH:MM:SS
+    Converts milliseconds to HH:MM:SS format
     """
-    segundos_totales = milisegundos // 1000
-    horas = segundos_totales // 3600
-    minutos = (segundos_totales % 3600) // 60
-    segundos = segundos_totales % 60
-    return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
+    total_seconds = milliseconds // 1000
+    hours = total_seconds // 3600
+    minutes = (total_seconds % 3600) // 60
+    seconds = total_seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
-def obtener_vods(username):
+def get_vods(username):
     """
-    Obtiene los vods de un canal y muestra una lista de los vods disponibles para descargar.
+    Gets the VODs from a channel and displays a list of available VODs to download.
     """
-    i= 0
+    i = 0
     channel = kick_api.channel(username)
-    print ("Mostrando VODs de ", username, ":")
-    print ("Selecciona el VOD que quieres descargar:")
-    print ("-" * 30)
+    print(f"\n🎬 Showing VODs from {username} 🎬")
+    print("📋 Select the VOD you want to download:")
+    print("─" * 50)
 
     for video in channel.videos[:5]:
-        print(i, "-", video.title, "| Duración:", formato_duracion(video.duration))
+        print(f"  {i} - {video.title} ⏱️ {format_duration(video.duration)}")
         i += 1
         
-    print ("-" * 30)
-    seleccion = int(input("Selecciona el VOD que quieres descargar: "))
-    print ("-" * 30)
+    print("─" * 50)
+    selection = int(input("🎯 Select the VOD you want to download: "))
+    print("─" * 50)
 
-    print ("Selecciona la calidad del VOD que quieres descargar:")
-    print ("1 - 1080p")
-    print ("2 - 720p")
-    print ("3 - 480p")
-    print ("4 - 360p")
-    print ("5 - 160p")
+    print("📺 Select the quality of the VOD you want to download:")
+    print("  1 - 1080p 🔥")
+    print("  2 - 720p  ⭐")
+    print("  3 - 480p  ✨")
+    print("  4 - 360p  💫")
+    print("  5 - 160p  📱")
 
+    quality = int(input("🎨 Select the VOD quality you want to download: "))
 
-    calidad = int(input("Selecciona la calidad del vod que quieres descargar: "))
-
-    # Diccionario para mapear la opción de calidad al string correspondiente
-    calidades = {
+    # Dictionary to map quality option to corresponding string
+    qualities = {
         1: "1080p60",
         2: "720p60",
         3: "480p30",
@@ -60,47 +59,61 @@ def obtener_vods(username):
         5: "160p30"
     }
     
-    # Obtener el video seleccionado
-    video_seleccionado = channel.videos[seleccion]
-    stream_url_base = video_seleccionado.stream
+    # Get the selected video
+    selected_video = channel.videos[selection]
+    stream_url_base = selected_video.stream
 
-    # Reemplazamos 'master.m3u8' por la calidad seleccionada y 'playlist.m3u8'
-    if "hls/master.m3u8" in stream_url_base and calidad in calidades:
-        stream_url = stream_url_base.replace("hls/master.m3u8", f"hls/{calidades[calidad]}/playlist.m3u8")
+    # Replace 'master.m3u8' with the selected quality and 'playlist.m3u8'
+    if "hls/master.m3u8" in stream_url_base and quality in qualities:
+        stream_url = stream_url_base.replace("hls/master.m3u8", f"hls/{qualities[quality]}/playlist.m3u8")
     else:
-        print("No se pudo construir la URL de la calidad seleccionada, usando la original.")
+        print("⚠️ Could not build the URL for the selected quality, using the original.")
         stream_url = stream_url_base
 
-    print ("-" * 30)
+    print("─" * 50)
 
-    # Retornar la URL del stream, el título del video y la calidad
-    return stream_url, video_seleccionado.title, calidades[calidad]
+    # Return the stream URL, video title, and quality
+    return stream_url, selected_video.title, qualities[quality]
     
-def descargar_vod(stream_url, titulo, calidad):
+def download_vod(stream_url, title, quality):
     """
-    Descarga un VOD usando ffmpeg, copiando el stream directamente a un archivo mp4.
-    El nombre del archivo incluye el título del stream y la calidad.
+    Downloads a VOD using ffmpeg, copying the stream directly to an mp4 file.
+    The filename includes the stream title and quality.
     """
-    # Crear nombre de archivo con el título y la calidad
-    nombre_limpio = limpiar_nombre_archivo(titulo)
-    salida = f"{nombre_limpio}_{calidad}.mp4"
+    # Create filename with the title and quality
+    clean_name = clean_filename(title)
+    output = f"{clean_name}_{quality}.mp4"
+    
+    print(f"\n⬇️  Downloading: {title}")
+    print(f"📁 Output file: {output}")
+    print("🔄 Downloading... Please wait...\n")
     
     try:
         (
             ffmpeg
             .input(stream_url)
-            .output(salida, c='copy')
+            .output(output, c='copy')
             .run(overwrite_output=True)
         )
-        print(f"Descarga completada: {salida}")
+        print(f"\n✅ Download completed successfully!")
+        print(f"📂 File saved: {output}")
     except Exception as e:
-        print(f"Error al descargar el VOD: {e}")
+        print(f"\n❌ Error downloading VOD: {e}")
 
 def main():
-    stream_url, titulo, calidad = obtener_vods("mernuel")
-    descargar_vod(stream_url, titulo, calidad)
+    print("\n" + "=" * 50)
+    print("🎮 KICK VODs DOWNLOADER 🎮")
+    print("=" * 50)
+    
+    username = input("\n👤 Enter the Kick channel name: ").strip()
+    
+    if not username:
+        print("❌ Channel name cannot be empty")
+        return
+    
+    stream_url, title, quality = get_vods(username)
+    download_vod(stream_url, title, quality)
 
 if __name__ == "__main__":
     main()
     
-  
